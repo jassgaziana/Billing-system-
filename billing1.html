@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Billing System - Secure Storage</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --link-color: #8e44ad;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .receipt-container {
+            background: white;
+            width: 450px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border-top: 8px solid var(--primary-color);
+            border-radius: 4px;
+            margin-bottom: 30px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: var(--primary-color);
+            text-transform: uppercase;
+        }
+
+        /* History Log Section */
+        .history-container {
+            width: 550px;
+            background: white;
+            padding: 20px;
+            border-radius: 4px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .history-header {
+            font-weight: bold;
+            color: var(--primary-color);
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Secure Link Styling */
+        #exportLinkContainer {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f9f9f9;
+            border: 1px dashed var(--link-color);
+            border-radius: 4px;
+            display: none;
+            text-align: center;
+        }
+
+        #secureLink {
+            color: var(--link-color);
+            font-weight: bold;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .btn-clear {
+            background-color: var(--danger-color);
+            color: white;
+            padding: 5px 10px;
+            font-size: 11px;
+        }
+
+        .btn-export {
+            background-color: var(--link-color);
+            color: white;
+            padding: 12px 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th {
+            text-align: left;
+            color: #7f8c8d;
+            border-bottom: 1px solid #eee;
+            padding: 10px;
+        }
+
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #f9f9f9;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        .receipt-body {
+            border-top: 2px dashed #eee;
+            margin-top: 20px;
+            padding-top: 20px;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .total-row {
+            font-weight: bold;
+            font-size: 18px;
+            border-top: 1px solid #333;
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+
+        .no-print-area {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .btn-print {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 12px 25px;
+        }
+
+        .btn-save {
+            background-color: var(--success-color);
+            color: white;
+            padding: 12px 25px;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .no-print-area,
+            .input-group,
+            label,
+            .history-container,
+            .btn-clear,
+            #exportLinkContainer {
+                display: none !important;
+            }
+
+            .receipt-container {
+                box-shadow: none;
+                border: none;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="receipt-container">
+        <div class="header">
+            <h1>Billing Invoice</h1>
+            <p>Cloud Storage Project</p>
+        </div>
+
+        <div class="input-group">
+            <label>CUSTOMER NAME</label>
+            <input type="text" id="custName" placeholder="Enter name" oninput="updateReceipt()">
+        </div>
+
+        <div class="input-group">
+            <label>BILLING AMOUNT (₹)</label>
+            <input type="number" id="billAmount" placeholder="0.00" oninput="updateReceipt()">
+        </div>
+
+        <div class="receipt-body">
+            <div class="row">
+                <span>Customer:</span>
+                <span id="displayCust">---</span>
+            </div>
+            <div class="row">
+                <span>Status:</span>
+                <span id="statusText" style="color: #e67e22;">Draft</span>
+            </div>
+            <div class="row total-row">
+                <span>Total Amount:</span>
+                <span id="displayTotal">₹0.00</span>
+            </div>
+        </div>
+
+        <div class="no-print-area">
+            <button class="btn-save" onclick="saveTransaction()">Save & Log</button>
+            <button class="btn-print" onclick="window.print()">Print Receipt</button>
+            <button class="btn-export" onclick="generateSecureLink()">Generate Secure Link</button>
+        </div>
+
+        <div id="exportLinkContainer">
+            <p style="margin:0; font-size: 11px; color: #666;">Backup Ready:</p>
+            <a id="secureLink" href="#" download="transaction_history.json">Click here to Download History File</a>
+        </div>
+    </div>
+
+    <div class="history-container">
+        <div class="history-header">
+            <span>Transaction History</span>
+            <div>
+                <span id="transCount"
+                    style="font-size: 12px; background: #eee; padding: 4px 8px; border-radius: 10px; margin-right: 10px;">0
+                    Records</span>
+                <button class="btn-clear" onclick="clearHistory()">Clear All</button>
+            </div>
+        </div>
+        <table id="historyTable">
+            <thead>
+                <tr>
+                    <th>Date/Time</th>
+                    <th>Customer</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        let allTransactions = JSON.parse(localStorage.getItem('billingHistory')) || [];
+        renderHistory();
+
+        function updateReceipt() {
+            const name = document.getElementById('custName').value;
+            const amount = document.getElementById('billAmount').value;
+            document.getElementById('displayCust').innerText = name || "---";
+            document.getElementById('displayTotal').innerText = "₹" + (amount || "0.00");
+            document.getElementById('statusText').innerText = "Draft";
+            document.getElementById('statusText').style.color = "#e67e22";
+        }
+
+        function saveTransaction() {
+            const name = document.getElementById('custName').value;
+            const amount = document.getElementById('billAmount').value;
+
+            if (!name || !amount) {
+                alert("Please fill in name and amount.");
+                return;
+            }
+
+            const now = new Date();
+            const timeString = now.toLocaleDateString() + " " + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const newRecord = {
+                time: timeString,
+                customer: name,
+                total: amount
+            };
+
+            allTransactions.unshift(newRecord);
+            localStorage.setItem('billingHistory', JSON.stringify(allTransactions));
+            renderHistory();
+
+            document.getElementById('statusText').innerText = "Saved to Cloud";
+            document.getElementById('statusText').style.color = "green";
+
+            // Clear inputs
+            document.getElementById('custName').value = "";
+            document.getElementById('billAmount').value = "";
+            // Hide export link if data changed
+            document.getElementById('exportLinkContainer').style.display = "none";
+        }
+
+        function renderHistory() {
+            const tbody = document.getElementById('historyBody');
+            const countLabel = document.getElementById('transCount');
+            tbody.innerHTML = "";
+            allTransactions.forEach(item => {
+                const row = `<tr><td>${item.time}</td><td>${item.customer}</td><td>₹${item.total}</td></tr>`;
+                tbody.innerHTML += row;
+            });
+            countLabel.innerText = allTransactions.length + " Records";
+        }
+
+        function generateSecureLink() {
+            if (allTransactions.length === 0) {
+                alert("No history to export!");
+                return;
+            }
+
+            // Convert history array to a Blob (Binary Large Object)
+            const dataStr = JSON.stringify(allTransactions, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+
+            // Create a secure Object URL
+            const url = URL.createObjectURL(blob);
+
+            const linkElement = document.getElementById('secureLink');
+            const container = document.getElementById('exportLinkContainer');
+
+            linkElement.href = url;
+            container.style.display = "block";
+
+            alert("Secure download link generated below the buttons.");
+        }
+
+        function clearHistory() {
+            if (confirm("Permanent Delete: Are you sure?")) {
+                allTransactions = [];
+                localStorage.removeItem('billingHistory');
+                renderHistory();
+                document.getElementById('exportLinkContainer').style.display = "none";
+            }
+        }
+    </script>
+</body>
+
+</html>
